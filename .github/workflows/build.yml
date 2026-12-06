@@ -7,11 +7,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Unpack project
         run: |
-          mkdir src
-          unzip -q files.zip -d src
-          MK=$(find src -name Makefile | head -n 1)
+          mkdir work
+          unzip -q files.zip -d work
+          find work -type f ! -path '*/__MACOSX/*' | sort
+          MK=$(find work -name Makefile ! -path '*/__MACOSX/*' | head -n 1)
           test -n "$MK" || { echo "no Makefile inside files.zip"; exit 1; }
-          echo "DIR=$(dirname "$MK")" >> "$GITHUB_ENV"
+          DIR=$(dirname "$MK")
+          mkdir -p "$DIR/Sources" "$DIR/Tests"
+          find work -type f \( -name '*.h' -o -name '*.mm' \) ! -name '._*' ! -path '*/__MACOSX/*' ! -path "$DIR/Sources/*" -exec mv {} "$DIR/Sources/" \;
+          find work -type f -name 'pure_tests.cpp' ! -path '*/__MACOSX/*' ! -path "$DIR/Tests/*" -exec mv {} "$DIR/Tests/" \;
+          echo "DIR=$DIR" >> "$GITHUB_ENV"
+          ls -R "$DIR"
       - run: make -C "$DIR" test
       - run: make -C "$DIR"
       - uses: actions/upload-artifact@v4
