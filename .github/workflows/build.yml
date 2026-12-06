@@ -1,0 +1,20 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  dylib:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack project
+        run: |
+          mkdir src
+          unzip -q files.zip -d src
+          MK=$(find src -name Makefile | head -n 1)
+          test -n "$MK" || { echo "no Makefile inside files.zip"; exit 1; }
+          echo "DIR=$(dirname "$MK")" >> "$GITHUB_ENV"
+      - run: make -C "$DIR" test
+      - run: make -C "$DIR"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kaijiware-dylib
+          path: ${{ env.DIR }}/build/kaijiware.dylib
